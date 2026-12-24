@@ -1,5 +1,6 @@
-# Metrics Server with CA-verified kubelet connections. It trusts the kubeadm
-# cluster CA and uses node IPs, so cluster DNS doesn't need node records.
+# Metrics Server. Talos kubelet serving certificates do not include the node
+# IPs as SANs, so kubelet certificate verification is disabled for this
+# in-cluster scrape connection.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -19,7 +20,7 @@ spec:
       valuesObject:
         defaultArgs:
           - --cert-dir=/tmp
-          - --kubelet-certificate-authority=/etc/metrics-server/kubelet-ca/ca.crt
+          - --kubelet-insecure-tls
           - --kubelet-preferred-address-types=InternalIP,ExternalIP,Hostname
           - --kubelet-use-node-status-port
           - --metric-resolution=15s
