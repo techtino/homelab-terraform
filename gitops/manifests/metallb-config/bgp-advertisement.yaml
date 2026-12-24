@@ -1,0 +1,11 @@
+
+apiVersion: metallb.io/v1beta1
+kind: BGPAdvertisement
+metadata:
+  name: home-lan
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - home-lan
+  aggregationLength: 32
+

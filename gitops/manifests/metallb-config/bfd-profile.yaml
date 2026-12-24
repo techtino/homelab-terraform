@@ -1,0 +1,11 @@
+apiVersion: metallb.io/v1beta1
+kind: BFDProfile
+metadata:
+  name: opnsense-bfd
+  namespace: metallb-system
+spec:
+  receiveInterval: 300
+  transmitInterval: 300
+  detectMultiplier: 3
+  echoMode: false
+  passiveMode: false
