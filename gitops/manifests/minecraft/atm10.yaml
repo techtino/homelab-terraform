@@ -53,7 +53,7 @@ spec:
             - name: TYPE
               value: FTBA
             - name: FTB_MODPACK_ID
-              value: 23
+              value: "23"
               #- name: CF_SLUG
               #value: 
             - name: CF_API_KEY
