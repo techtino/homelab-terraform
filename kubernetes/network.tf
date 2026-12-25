@@ -31,6 +31,11 @@ resource "helm_release" "cilium" {
         relay = { enabled = true }
         ui    = { enabled = true }
       }
+      # In your Cilium helm_release values in ~/homelab-terraform/kubernetes/
+      routingMode          = "tunnel"
+      socketLB = {
+        hostNamespaceOnly = true
+      }
     })
   ]
 }
