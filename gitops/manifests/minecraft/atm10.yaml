@@ -51,9 +51,11 @@ spec:
             - name: EULA
               value: "TRUE"
             - name: TYPE
-              value: AUTO_CURSEFORGE
-            - name: CF_SLUG
-              value: all-the-mods-10
+              value: FTBA
+            - name: FTB_MODPACK_ID
+              value: 23
+              #- name: CF_SLUG
+              #value: 
             - name: CF_API_KEY
               valueFrom:
                 secretKeyRef:
@@ -74,7 +76,7 @@ spec:
             - name: ALLOW_FLIGHT
               value: "TRUE"
             - name: MOTD
-              value: All the Mods 10
+              value: TechTino's Server
             - name: DIFFICULTY
               value: normal
             - name: MAX_PLAYERS
