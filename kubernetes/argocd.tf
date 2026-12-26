@@ -36,6 +36,65 @@ resource "helm_release" "argocd" {
           # Traefik terminates TLS (routes.tf).
           "server.insecure" = true
         }
+
+        cm = {
+          # The chart excludes EndpointSlice by default. The homelab chart
+          # manages EndpointSlices for external services, so keep the other
+          # default exclusions but allow EndpointSlice.
+          "resource.exclusions" = <<-YAML
+            - apiGroups:
+                - ''
+              kinds:
+                - Endpoints
+            - apiGroups:
+                - coordination.k8s.io
+              kinds:
+                - Lease
+            - apiGroups:
+                - authentication.k8s.io
+                - authorization.k8s.io
+              kinds:
+                - SelfSubjectReview
+                - TokenReview
+                - LocalSubjectAccessReview
+                - SelfSubjectAccessReview
+                - SelfSubjectRulesReview
+                - SubjectAccessReview
+            - apiGroups:
+                - certificates.k8s.io
+              kinds:
+                - CertificateSigningRequest
+            - apiGroups:
+                - cert-manager.io
+              kinds:
+                - CertificateRequest
+            - apiGroups:
+                - cilium.io
+              kinds:
+                - CiliumIdentity
+                - CiliumEndpoint
+                - CiliumEndpointSlice
+            - apiGroups:
+                - kyverno.io
+                - reports.kyverno.io
+                - wgpolicyk8s.io
+              kinds:
+                - PolicyReport
+                - ClusterPolicyReport
+                - EphemeralReport
+                - ClusterEphemeralReport
+                - AdmissionReport
+                - ClusterAdmissionReport
+                - BackgroundScanReport
+                - ClusterBackgroundScanReport
+                - UpdateRequest
+          YAML
+
+          # Do not ignore EndpointSlice updates, since Argo CD manages them.
+          "resource.customizations.ignoreResourceUpdates.discovery.k8s.io_EndpointSlice" = <<-YAML
+            jsonPointers: []
+          YAML
+        }
       }
 
       # Only the built-in admin user is used.
