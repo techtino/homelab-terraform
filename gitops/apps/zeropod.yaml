@@ -1,0 +1,42 @@
+# Zeropod: a containerd runtime/shim that checkpoints idle pods and restores
+# them on the first connection. config/production installs the node DaemonSet,
+# RuntimeClass, Migration CRD and admission policies. The DaemonSet only runs
+# on nodes labelled zeropod.ctrox.dev/node=true:
+#
+#   kubectl label node k8s-worker1 k8s-worker2 zeropod.ctrox.dev/node=true
+#
+# On first install the node installer updates containerd on those nodes and
+# restarts containerd.service. Removing this Application does not remove the
+# host binaries or containerd config; run the upstream uninstall manifest
+# first if zeropod is no longer wanted.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: zeropod
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+  source:
+    repoURL: https://github.com/laravel/zeropod.git
+    targetRevision: v0.13.0
+    path: config/production
+    kustomize:
+      # config/production references ../base and ../<components>.
+      buildOptions: --load-restrictor=LoadRestrictionsNone
+  syncPolicy:
+    automated:
+      # Never prune the CRD and policies; host changes need an explicit
+      # uninstall anyway.
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m

@@ -19,6 +19,10 @@ domain: home.arpa
 #                   PodDisruptionBudget.
 #   dataSize        Size of a ReadWriteOnce PVC, e.g. 5Gi. Omit for stateless.
 #   dataMountPaths  Where the PVC is mounted (default [/config]).
+#   annotations     Pod annotations, e.g. zeropod.ctrox.dev/scaledown-duration.
+#   runtimeClass    Pod RuntimeClass, e.g. zeropod. Requires worker labels.
+#   resources       Container resources requests/limits (used by zeropod's
+#                   in-place scaling).
 #   env             Environment variables.
 #   auth            See above.
 apps:

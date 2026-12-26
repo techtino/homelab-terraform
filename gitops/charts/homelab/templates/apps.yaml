@@ -39,7 +39,14 @@ spec:
     metadata:
       labels:
         app: {{ $name }}
+      {{- with $app.annotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
+      {{- with $app.runtimeClass }}
+      runtimeClassName: {{ . }}
+      {{- end }}
       # Prefer one replica per node, but still schedule if a node is down.
       topologySpreadConstraints:
         - maxSkew: 1
@@ -51,6 +58,10 @@ spec:
       containers:
         - name: {{ $name }}
           image: {{ $app.image }}
+          {{- with $app.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- with $app.env }}
           env:
             {{- range $key, $value := . }}

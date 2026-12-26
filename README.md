@@ -15,6 +15,7 @@ The cluster uses:
 - VictoriaMetrics, VictoriaLogs, VictoriaTraces and Grafana for observability
 - KubeVirt for running virtual machines as Kubernetes workloads, with CDI
   importing their disks onto TrueNAS volumes
+- Zeropod to checkpoint idle app pods and restore them on demand
 - vmalert and Alertmanager for alerts sent to Pushover
 
 ## Before You Start
@@ -336,6 +337,53 @@ apps:
 Removing an app deletes its Deployment and Service but keeps its PVC, so the
 data on TrueNAS isn't lost by accident. Delete the PVC by hand if you no longer
 need it.
+
+## Zeropod
+
+Zeropod is a containerd shim that scales idle pods to zero by checkpointing
+their memory with CRIU and restores them when a connection arrives. Argo CD
+deploys it from the pinned upstream kustomization in `gitops/apps/zeropod.yaml`.
+
+The node DaemonSet only runs on labelled nodes. Label the workers once (and
+again if a worker VM is recreated):
+
+```bash
+kubectl label node k8s-worker1 k8s-worker2 zeropod.ctrox.dev/node=true
+```
+
+On the first install the node installer configures containerd on those workers
+and restarts `containerd.service`. Check it is running with:
+
+```bash
+kubectl get runtimeclass zeropod
+kubectl -n zeropod-system get pods -o wide
+```
+
+Opt an app in from `gitops/charts/homelab/values.yaml` with `runtimeClass` and
+pod annotations. Resource requests let zeropod reduce them while scaled down:
+
+```yaml
+apps:
+  demo:
+    image: traefik/whoami:v1.11.0
+    port: 80
+    runtimeClass: zeropod
+    annotations:
+      zeropod.ctrox.dev/scaledown-duration: 30s
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+```
+
+Use it for low-traffic stateless apps rather than core components. Removing the
+Argo CD Application does not remove the host binaries or containerd config. To
+uninstall zeropod, apply its uninstall manifest before deleting the
+Application:
+
+```bash
+kubectl apply -k https://github.com/laravel/zeropod/config/uninstall
+```
 
 ## DNS And Gateway API
 
