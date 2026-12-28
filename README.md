@@ -16,6 +16,7 @@ The cluster uses:
 - KubeVirt for running virtual machines as Kubernetes workloads, with CDI
   importing their disks onto TrueNAS volumes
 - Zeropod to checkpoint idle app pods and restore them on demand
+- Slurm via the Slinky operator, with a login LoadBalancer at `192.168.1.243`
 - vmalert and Alertmanager for alerts sent to Pushover
 
 ## Before You Start
@@ -387,6 +388,54 @@ Application:
 ```bash
 kubectl apply -k https://github.com/laravel/zeropod/config/uninstall
 ```
+
+## Slurm
+
+Slurm runs in the `slurm` namespace through three Argo CD Applications in
+`gitops/apps/`, pinned to Slinky `v1.3.1`: `slurm-crds.yaml` (CRDs, kept on
+delete), `slurm-operator.yaml` (operator and webhook), and `slurm.yaml` (the
+cluster values). The cluster has one partition, `all`, with one `compute-0`
+worker; Slurm exposes 2 CPUs and 4 GiB per worker from the pod limits.
+
+Log in as root over SSH. The login key is the `rootSshAuthorizedKeys` entry in
+`gitops/apps/slurm.yaml`:
+
+```bash
+ssh root@192.168.1.243
+sinfo
+srun -N1 -n1 hostname
+```
+
+Submit a batch job:
+
+```bash
+sbatch --wrap 'hostname; nproc' -o job.out
+cat job.out
+```
+
+To change worker count or resources, edit `nodesets.compute` in
+`gitops/apps/slurm.yaml` and push. Controller state is a 4 GiB PVC on
+`truenas-nvmeof` at `/var/spool/slurmctld/<clusterName>`, so it survives
+controller pod restarts. The Helm chart creates random auth Secrets
+(`slurm-auth-slurm`, `slurm-auth-jwt`), so Argo CD ignores their `/data`.
+
+The REST API is a ClusterIP Service on port 6820. Get a JWT from the controller
+and port-forward it:
+
+```bash
+TOKEN=$(kubectl -n slurm exec slurm-controller-0 -c slurmctld -- \
+  scontrol token lifespan=3600 | sed 's/^SLURM_JWT=//')
+kubectl -n slurm port-forward svc/slurm-restapi 6820:6820
+curl -H "X-SLURM-USER-NAME: root" -H "X-SLURM-USER-TOKEN: $TOKEN" \
+  http://127.0.0.1:6820/slurm/v0.0.43/ping
+```
+
+If the controller stays `Init` waiting to mount its PVC, check the TrueNAS
+kernel log for `nvmet_tcp` / `page allocation failure` or `failed to install
+queue`. TrueNAS low memory or fragmentation can also cause I/O errors on
+Proxmox VM disks and other NVMe-oF volumes. If the controller still cannot
+mount, a temporary workaround is `controller.persistence.enabled: false` in
+`gitops/apps/slurm.yaml` (loses controller state on restart).
 
 ## DNS And Gateway API
 
