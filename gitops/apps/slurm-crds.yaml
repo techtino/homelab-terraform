@@ -1,0 +1,32 @@
+# Slurm/Slinky CRDs. Kept separate from the operator and never pruned:
+# deleting the CRDs would delete every Slinky Controller, NodeSet, LoginSet,
+# RestApi, Accounting and Token resource.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: slurm-crds
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: slinky
+  source:
+    repoURL: oci://ghcr.io/slinkyproject/charts/slurm-operator-crds
+    path: .
+    targetRevision: 1.3.1
+    helm:
+      releaseName: slurm-operator-crds
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m

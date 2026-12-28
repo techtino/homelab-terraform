@@ -1,0 +1,114 @@
+# Slurm cluster (Slinky), managed by the operator from slurm-operator.yaml.
+# Controller state is kept on TrueNAS NVMe-oF, since the cluster has no default
+# StorageClass. The Slurm chart creates the auth Secrets with random immutable
+# keys, so their /data is ignored to let Argo CD stay in sync.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: slurm
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: slurm
+  source:
+    repoURL: oci://ghcr.io/slinkyproject/charts/slurm
+    path: .
+    targetRevision: 1.3.1
+    helm:
+      releaseName: slurm
+      valuesObject:
+        clusterName: homelab
+
+        controller:
+          persistence:
+            enabled: true
+            storageClassName: truenas-nvmeof
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: 4Gi
+          podSpec:
+            resources:
+              requests:
+                cpu: 100m
+                memory: 256Mi
+              limits:
+                cpu: 500m
+                memory: 1Gi
+
+        restapi:
+          replicas: 1
+          podSpec:
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                cpu: 300m
+                memory: 512Mi
+
+        loginsets:
+          login:
+            enabled: true
+            replicas: 1
+            rootSshAuthorizedKeys: |
+              ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINmkuWXmpEa+HPU/k24EXzlk4NZ4IMCO8KdnxIrAs6j2 techtino74@gmail.com
+            podSpec:
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+            service:
+              spec:
+                loadBalancerIP: 192.168.1.243
+
+        nodesets:
+          compute:
+            enabled: true
+            replicas: 1
+            podSpec:
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 512Mi
+                limits:
+                  # Slurmd advertises these limits to Slurm as POD_CPUS/POD_MEMORY.
+                  cpu: 2
+                  memory: 4Gi
+
+        partitions:
+          all:
+            enabled: true
+  ignoreDifferences:
+    - group: ''
+      kind: Secret
+      name: slurm-auth-slurm
+      namespace: slurm
+      jsonPointers:
+        - /data
+    - group: ''
+      kind: Secret
+      name: slurm-auth-jwt
+      namespace: slurm
+      jsonPointers:
+        - /data
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - SkipDryRunOnMissingResource=true
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
