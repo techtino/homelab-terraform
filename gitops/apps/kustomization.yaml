@@ -1,23 +1,23 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - cdi.yaml
   - cert-manager.yaml
   - gateway-api.yaml
   - headlamp.yaml
   - homelab.yaml
-  - kubevirt.yaml
   - metallb.yaml
   - metrics-server.yaml
   - minecraft.yaml
   - observability.yaml
-  - slurm-crds.yaml
-  - slurm-operator.yaml
   - snapshot-controller.yaml
   - step-ca.yaml
   - traefik.yaml
   - truenas-csi.yaml
   - zeropod.yaml
   # Disabled for now:
+  # - cdi.yaml
+  # - kubevirt.yaml
+  # - slurm-crds.yaml
+  # - slurm-operator.yaml
   # - slurm.yaml
   # - virtual-machines.yaml
