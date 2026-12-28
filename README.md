@@ -352,7 +352,10 @@ kubectl label node k8s-worker1 k8s-worker2 zeropod.ctrox.dev/node=true
 ```
 
 On the first install the node installer configures containerd on those workers
-and restarts `containerd.service`. Check it is running with:
+and restarts `containerd.service`. Zeropod v0.13.0 only understands containerd
+config versions up to 3, while containerd 2.4 generates version 4, so cloud-init
+sets the config's `version = 3` before starting containerd. Check it is running
+with:
 
 ```bash
 kubectl get runtimeclass zeropod

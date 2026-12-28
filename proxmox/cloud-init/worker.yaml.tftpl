@@ -82,6 +82,9 @@ runcmd:
   - apt-get update
   - apt-get install -y containerd.io
   - containerd config default > /etc/containerd/config.toml
+  # Zeropod's installer v0.13.0 only accepts containerd config version 3;
+  # containerd 2.4 writes version 4 but still loads version 3.
+  - sed -i 's/^version = 4$/version = 3/' /etc/containerd/config.toml
   - sed -i '/^disabled_plugins =/d' /etc/containerd/config.toml
   - sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
   # Give pods' block volumes to the pod's user, so non-root pods such as
